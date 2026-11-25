@@ -116,11 +116,11 @@ export default function GoldenDots({ notes, getTime }: SceneProps) {
   return (
     <group>
       <mesh ref={active} renderOrder={3}>
-        <sphereGeometry args={[0.0042, 24, 16]} />
+        <sphereGeometry args={[0.0048, 24, 16]} />
         <meshStandardMaterial color={GOLD} emissive={GOLD} emissiveIntensity={2.4} metalness={0.4} roughness={0.25} toneMapped={false} />
       </mesh>
       <mesh ref={halo} renderOrder={2}>
-        <sphereGeometry args={[0.0085, 24, 16]} />
+        <sphereGeometry args={[0.0095, 24, 16]} />
         <meshBasicMaterial color="#ffd666" transparent opacity={0.22} depthWrite={false} toneMapped={false} />
       </mesh>
       <mesh ref={ring} renderOrder={3}>

@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Violin Tutor: Stage 1 (3D violin that plays real songs)
 
-## Getting Started
+A landscape-only web app. Load a song (bundled MusicXML/MIDI or your own upload) and watch a 3D violin play it:
+**golden dots** show the finger on the right string, and the **bow** tilts to the sounding string and moves
+down-bow or up-bow, with a stroke length that matches each note. Audio comes from a Tone.js synth. You can also link
+a YouTube video to play picture-in-picture.
 
-First, run the development server:
+## Run
 
 ```bash
-npm run dev
+npm install
+npm run dev            # http://localhost:3000
 # or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Handy URL options for the player: `/play/<songId>?t=12.5&cam=side|closeup|player&yt=<youtube id or url>`.
+To regenerate the starter scores, run `node scripts/make-songs.mjs`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `lib/musicxml.ts`, `lib/midi.ts`: parse scores into one melody line. MusicXML supports ties, slurs, down-bow
+  and up-bow marks, string and fingering hints, tempo changes, chords (top note kept) and `.mxl` zips.
+- `lib/fingering.ts`: maps each note to the G/D/A/E string and finger 0 to 4 in 1st position. Unisons use the open
+  string. Notes above B5 go to higher positions on E and are labelled with the position. Melodies below G3 are moved
+  up by octaves.
+- `lib/bowing.ts`: score bow marks win. Slurred notes share one bow. Otherwise the bow alternates, starting with a
+  down-bow after a rest. Stroke length is proportional to duration and stays inside the hair.
+- `lib/engine.ts`: a single master clock. With no video, the Tone.js Transport is the clock: notes are scheduled
+  in ticks at a 60 bpm base, so the tempo slider just scales `bpm`. When a video is linked, the YouTube player's
+  `getCurrentTime()` minus the "notes start at" offset is the clock. The synth is muted, or kept in sync with the
+  video when "guide synth" is on.
+- `components/three/FingerboardMath.ts`: model-space constants (L = 328 mm) and the dot formula
+  `d = L·(1 − 2^(−n/12))`.
+- `components/three/*`: the procedural violin, strings (the sounding string glows), golden and ghost dots, the bow
+  (`/models/bow.glb` with a procedural fallback) and the camera presets.
 
-## Learn More
+## Swapping in the Sketchfab violin
 
-To learn more about Next.js, take a look at the following resources:
+1. Download "Violin" by Voldepreuss (CC BY 4.0) as glTF/GLB from Sketchfab (you need an account).
+2. Compress it: `npx gltf-transform optimize in.glb public/models/violin.glb --compress draco --texture-compress webp`
+3. Restart `npm run dev` or rebuild. `next.config.ts` detects the file and the player loads it. The CC BY credit
+   appears in the player automatically.
+4. Adjust `VIOLIN_GLB_FIT` in `components/three/ViolinModel.tsx` so its strings line up with `FingerboardMath`
+   (bridge at y = 0, nut at y = 0.328, top plate facing +Z).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Known limits (Stage 1)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- The violin is a procedural placeholder until `violin.glb` is added.
+- YouTube sync is basic: a manual intro offset, the video as the clock, and playback rates limited to what YouTube
+  offers. Videos that block embedding fall back to the synth. Nothing is downloaded from YouTube.
+- No mic or wait mode yet (that's Stage 2). Uploaded songs are kept in this browser's localStorage only.

@@ -35,6 +35,11 @@ export class PlaybackEngine {
     this.song = song;
   }
 
+  /** Fetch the Tone.js module early (no AudioContext start) so the first Play is fast. */
+  preload() {
+    import("tone").catch(() => {});
+  }
+
   private async ensureTone() {
     if (this.Tone) return this.Tone;
     const Tone = await import("tone");

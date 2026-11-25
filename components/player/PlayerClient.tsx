@@ -52,6 +52,7 @@ export default function PlayerClient({ songId }: { songId: string }) {
         engine.current?.dispose();
         const e = new PlaybackEngine(s);
         engine.current = e;
+        e.preload();
         const t0 = Number(qs.get("t"));
         if (t0 > 0) {
           e.seek(t0);
