@@ -11,6 +11,7 @@ import ThemeToggle, { useTheme } from "@/components/ThemeToggle";
 import TransportBar from "./TransportBar";
 import NowPanel from "./NowPanel";
 import YouTubeSync from "./YouTubeSync";
+import FingerboardStrip from "./FingerboardStrip";
 
 const ViolinScene = dynamic(() => import("@/components/three/ViolinScene"), {
   ssr: false,
@@ -35,6 +36,21 @@ export default function PlayerClient({ songId }: { songId: string }) {
   const [offset, setOffset] = useState(0);
   const [guide, setGuide] = useState(false);
   const [violinGlb, setViolinGlb] = useState(false);
+  const [showStrip, setShowStrip] = useState(true);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("vt-strip") === "0") setShowStrip(false);
+    } catch {}
+  }, []);
+  const toggleStrip = useCallback(() => {
+    setShowStrip((v) => {
+      try {
+        localStorage.setItem("vt-strip", v ? "0" : "1");
+      } catch {}
+      return !v;
+    });
+    setTick((k) => k + 1);
+  }, []);
   const engine = useRef<PlaybackEngine | null>(null);
   const dark = useTheme();
 
@@ -128,10 +144,11 @@ export default function PlayerClient({ songId }: { songId: string }) {
         ev.preventDefault();
         togglePlay();
       }
+      if (ev.code === "KeyF" && !ev.metaKey && !ev.ctrlKey && !ev.altKey) toggleStrip();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [togglePlay]);
+  }, [togglePlay, toggleStrip]);
 
   const getTime = useCallback(() => engine.current?.getTime() ?? 0, []);
 
@@ -178,7 +195,7 @@ export default function PlayerClient({ songId }: { songId: string }) {
     );
 
   return (
-    <main className="player">
+    <main className={`player ${showStrip ? "" : "no-strip"}`}>
       <div className="player-canvas">
         {song && (
           <ViolinScene
@@ -289,6 +306,8 @@ export default function PlayerClient({ songId }: { songId: string }) {
           playing={playing}
           rate={rate}
           muted={muted}
+          strip={showStrip}
+          onStrip={toggleStrip}
           onPlay={togglePlay}
           onRestart={() => seek(0)}
           onSeek={seek}
@@ -302,6 +321,7 @@ export default function PlayerClient({ songId }: { songId: string }) {
           }}
         />
       )}
+      {song && showStrip && <FingerboardStrip song={song} time={time} />}
       <div className="credit">
         {violinGlb ? (
           <>

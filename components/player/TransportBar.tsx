@@ -33,6 +33,8 @@ export default function TransportBar({
   onSeek,
   onRate,
   onMute,
+  strip,
+  onStrip,
 }: {
   song: Song;
   time: number;
@@ -44,6 +46,8 @@ export default function TransportBar({
   onSeek: (t: number) => void;
   onRate: (r: number) => void;
   onMute: () => void;
+  strip: boolean;
+  onStrip: () => void;
 }) {
   return (
     <div className="transport" role="toolbar" aria-label="Playback">
@@ -83,6 +87,14 @@ export default function TransportBar({
         </div>
         <input type="range" min={0.25} max={1.5} step={0.05} value={rate} onChange={(e) => onRate(Number(e.target.value))} aria-label="Tempo" />
       </div>
+      <button
+        className={`pill ${strip ? "on" : ""}`}
+        onClick={onStrip}
+        aria-pressed={strip}
+        title="Show / hide the 2D fingering map (F)"
+      >
+        Fingering map
+      </button>
       <button className="t-btn" onClick={onMute} aria-label={muted ? "Unmute" : "Mute"} title={muted ? "Unmute violin" : "Mute violin"}>
         {muted ? "🔇" : "🔊"}
       </button>

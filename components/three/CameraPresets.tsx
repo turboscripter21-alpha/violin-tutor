@@ -7,7 +7,7 @@ import type { CameraPreset } from "./sceneTypes";
 
 /** World-space camera presets (the violin lies along -Z, top plate facing +Y). */
 export const PRESETS: Record<CameraPreset, { pos: [number, number, number]; target: [number, number, number]; label: string }> = {
-  player: { pos: [0.16, 0.44, 0.38], target: [0, 0.03, -0.11], label: "Player view" },
+  player: { pos: [0.11, 0.4, 0.24], target: [0, 0.03, -0.15], label: "Player view" },
   side: { pos: [0.6, 0.36, 0.16], target: [0, 0.03, -0.12], label: "Side view" },
   closeup: { pos: [0.05, 0.2, -0.1], target: [0, 0.06, -0.27], label: "Fingerboard" },
   bridge: { pos: [0.0, 0.085, 0.25], target: [0, 0.075, -0.03], label: "Bridge" },
