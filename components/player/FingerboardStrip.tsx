@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Note, Song } from "@/lib/types";
-import { noteStateAt } from "@/lib/timeline";
-import { midiToName, OPEN_MIDI } from "@/lib/fingering";
+import { focusNotes } from "./HeadsUp";
+import { midiToName, OPEN_MIDI, sargamName } from "@/lib/fingering";
 
 /**
  * Primary 2D fingering view: a flat fingerboard map that is readable at a glance.
@@ -42,10 +42,10 @@ export default function FingerboardStrip({ song, time }: { song: Song; time: num
   const [ref, size] = useWidth<HTMLDivElement>();
   const width = size.w;
 
-  const st = noteStateAt(song.notes, time);
+  // Same focus logic as the heads-up card: ghost #1 is the card's "Then" note.
+  const { st, shown } = focusNotes(song, time);
   const cur = st.current;
-  const shown: Note | null = cur ?? song.notes[st.index + 1] ?? null; // show the first/next note during rests
-  const ghosts = song.notes.slice(st.index + 1, st.index + 4).filter((n) => n !== shown);
+  const ghosts = shown ? song.notes.slice(shown.index + 1, shown.index + 4) : [];
 
 
   const H = Math.max(100, Math.min(150, size.h || 150));
@@ -148,7 +148,9 @@ export default function FingerboardStrip({ song, time }: { song: Song; time: num
         {shown ? (
           <>
             <div className="fb-note">
-              <span className="fb-big">{shown.name}</span>
+              <span className="fb-big">
+                {shown.name} <span className="fb-sargam">{sargamName(shown.midi, song.tonic)}</span>
+              </span>
               <span className="muted">
                 {shown.string} string · {shown.finger === 0 ? "open" : `${FINGER_TEXT[shown.finger]} finger`}
                 {!cur && " · next"}

@@ -5,14 +5,8 @@ import type { YTPlayer } from "./youtube";
 
 type ToneT = typeof ToneNS;
 
-/**
- * Real violin samples (VSO2 via tonejs-instruments, see CREDITS.md), self-hosted
- * in /public/samples/violin. Tone.Sampler pitch-shifts between them.
- */
-const SAMPLE_BASE = "/samples/violin/";
-const VIOLIN_SAMPLES: Record<string, string> = Object.fromEntries(
-  ["G3", "A3", "C4", "E4", "G4", "A4", "C5", "E5", "G5", "A5", "C6", "E6", "G6", "A6", "C7"].map((n) => [n, `${n}.mp3`]),
-);
+// Real violin samples, self-hosted in /public/samples/violin (see CREDITS.md).
+import { SAMPLE_BASE, VIOLIN_SAMPLES } from "./violinSampler";
 
 /**
  * One master clock for the whole player.

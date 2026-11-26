@@ -85,3 +85,9 @@ export function fitToViolin(notes: RawNote[]): { notes: RawNote[]; shift: number
   while (max + shift > 95 && min + shift - 12 >= LOWEST) shift -= 12;
   return { notes: shift ? notes.map((n) => ({ ...n, midi: n.midi + shift })) : notes, shift };
 }
+
+const SARGAM = ["Sa", "Re♭", "Re", "Ga♭", "Ga", "Ma", "Ma♯", "Pa", "Dha♭", "Dha", "Ni♭", "Ni"];
+/** Indian sargam name relative to the tonic (Sa); komal notes shown with ♭, tivra Ma with ♯. */
+export function sargamName(midi: number, tonic = 0): string {
+  return SARGAM[(((midi - tonic) % 12) + 12) % 12];
+}

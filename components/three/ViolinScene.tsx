@@ -22,9 +22,11 @@ export interface ViolinSceneProps extends SceneProps {
   tick: number;
   dark: boolean;
   onViolinGlb?: (loaded: boolean) => void;
+  /** Width (px) of the side panel covering the right of the canvas. */
+  panel?: number;
 }
 
-export default function ViolinScene({ notes, getTime, preset, playing, tick, dark, onViolinGlb }: ViolinSceneProps) {
+export default function ViolinScene({ notes, getTime, preset, playing, tick, dark, onViolinGlb, panel = 310 }: ViolinSceneProps) {
   return (
     <Canvas
       shadows
@@ -61,7 +63,7 @@ export default function ViolinScene({ notes, getTime, preset, playing, tick, dar
         <Bow notes={notes} getTime={getTime} />
       </group>
       <ContactShadows position={[0, 0, -0.1]} opacity={dark ? 0.6 : 0.35} scale={1.4} blur={2.6} far={0.3} />
-      <CameraRig preset={preset} />
+      <CameraRig preset={preset} panel={panel} />
     </Canvas>
   );
 }

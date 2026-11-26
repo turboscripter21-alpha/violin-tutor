@@ -37,6 +37,7 @@ export interface Song {
   source: string; // "MusicXML" | "MIDI" | file name
   bpm?: number;
   transposed?: number; // semitones the melody was shifted to fit the violin
+  tonic?: number; // pitch class (0-11) used as Sa for sargam names
   duration: number;
   notes: Note[];
 }

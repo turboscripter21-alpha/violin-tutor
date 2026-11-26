@@ -12,6 +12,7 @@ import TransportBar from "./TransportBar";
 import NowPanel from "./NowPanel";
 import YouTubeSync from "./YouTubeSync";
 import FingerboardStrip from "./FingerboardStrip";
+import HeadsUp from "./HeadsUp";
 
 const ViolinScene = dynamic(() => import("@/components/three/ViolinScene"), {
   ssr: false,
@@ -37,10 +38,21 @@ export default function PlayerClient({ songId }: { songId: string }) {
   const [guide, setGuide] = useState(false);
   const [violinGlb, setViolinGlb] = useState(false);
   const [showStrip, setShowStrip] = useState(true);
+  const [showSide, setShowSide] = useState(true);
   useEffect(() => {
     try {
       if (localStorage.getItem("vt-strip") === "0") setShowStrip(false);
+      if (localStorage.getItem("vt-side") === "0") setShowSide(false);
     } catch {}
+  }, []);
+  const toggleSide = useCallback(() => {
+    setShowSide((v) => {
+      try {
+        localStorage.setItem("vt-side", v ? "0" : "1");
+      } catch {}
+      return !v;
+    });
+    setTick((k) => k + 1);
   }, []);
   const toggleStrip = useCallback(() => {
     setShowStrip((v) => {
@@ -145,10 +157,11 @@ export default function PlayerClient({ songId }: { songId: string }) {
         togglePlay();
       }
       if (ev.code === "KeyF" && !ev.metaKey && !ev.ctrlKey && !ev.altKey) toggleStrip();
+      if (ev.code === "KeyP" && !ev.metaKey && !ev.ctrlKey && !ev.altKey) toggleSide();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [togglePlay, toggleStrip]);
+  }, [togglePlay, toggleStrip, toggleSide]);
 
   const getTime = useCallback(() => engine.current?.getTime() ?? 0, []);
 
@@ -195,7 +208,7 @@ export default function PlayerClient({ songId }: { songId: string }) {
     );
 
   return (
-    <main className={`player ${showStrip ? "" : "no-strip"}`}>
+    <main className={`player ${showStrip ? "" : "no-strip"} ${showSide ? "" : "no-side"} ${ytId ? "has-pip" : ""}`}>
       <div className="player-canvas">
         {song && (
           <ViolinScene
@@ -206,6 +219,7 @@ export default function PlayerClient({ songId }: { songId: string }) {
             tick={tick}
             dark={dark}
             onViolinGlb={setViolinGlb}
+            panel={showSide ? 310 : 0}
           />
         )}
         {!song && <div className="loading">Loading song…</div>}
@@ -231,10 +245,21 @@ export default function PlayerClient({ songId }: { songId: string }) {
             </button>
           ))}
         </div>
+        <button
+          className={`icon-btn ${showSide ? "" : "attn"}`}
+          onClick={toggleSide}
+          aria-pressed={showSide}
+          aria-label={showSide ? "Hide side panel" : "Show side panel"}
+          title={showSide ? "Hide side panel (P)" : "Show side panel (P)"}
+        >
+          {showSide ? "⇥" : "⇤"}
+        </button>
         <ThemeToggle />
       </header>
 
-      {song && (
+      {song && <HeadsUp song={song} time={time} rate={rate} />}
+
+      {song && showSide && (
         <aside className="side">
           <NowPanel song={song} time={time} />
           <div className="card">

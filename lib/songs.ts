@@ -26,6 +26,7 @@ export function buildSong(
     composer: extra.composer,
     bpm: extra.bpm,
     transposed: shift,
+    tonic: mapped[mapped.length - 1].midi % 12, // melodies usually end on the tonic
     duration: last.time + last.duration,
     notes: mapped,
   };
