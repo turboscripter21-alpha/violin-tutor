@@ -33,5 +33,5 @@ No copyrighted film or pop scores are bundled. Users can upload their own MusicX
 
 ## Libraries
 
-Next.js, React, three.js, @react-three/fiber, @react-three/drei, Tone.js, @tonejs/midi, JSZip (all MIT).
+Next.js, React, three.js, @react-three/fiber, @react-three/drei, Tone.js, @tonejs/midi, JSZip, pitchy (all MIT).
 Font: Outfit (SIL Open Font License), served by `next/font`.

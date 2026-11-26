@@ -13,6 +13,7 @@ import NowPanel from "./NowPanel";
 import YouTubeSync from "./YouTubeSync";
 import FingerboardStrip from "./FingerboardStrip";
 import HeadsUp from "./HeadsUp";
+import TunerButton from "@/components/tuner/TunerButton";
 
 const ViolinScene = dynamic(() => import("@/components/three/ViolinScene"), {
   ssr: false,
@@ -152,6 +153,7 @@ export default function PlayerClient({ songId }: { songId: string }) {
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       if ((ev.target as HTMLElement)?.tagName === "INPUT") return;
+      if (document.querySelector(".modal-backdrop")) return; // tuner open
       if (ev.code === "Space") {
         ev.preventDefault();
         togglePlay();
@@ -245,6 +247,16 @@ export default function PlayerClient({ songId }: { songId: string }) {
             </button>
           ))}
         </div>
+        <TunerButton
+          className="btn"
+          label="🎚 Tuner"
+          onOpen={() => {
+            if (engine.current?.playing) {
+              engine.current.pause();
+              setPlaying(false);
+            }
+          }}
+        />
         <button
           className={`icon-btn ${showSide ? "" : "attn"}`}
           onClick={toggleSide}

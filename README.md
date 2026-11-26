@@ -35,6 +35,28 @@ To regenerate the starter scores, run `node scripts/make-songs.mjs`.
 - `components/three/*`: the procedural violin, strings (the sounding string glows), golden and ghost dots, the bow
   (`/models/bow.glb` with a procedural fallback) and the camera presets.
 
+## Reading the fingering
+
+- **Heads-up card** (over the 3D view, top-left): the current move, with a big finger number, a countdown ring,
+  the string, the note name with its sargam name (Sa is the song's tonic), and the bow direction. Below it is a
+  "Then" preview of the next note.
+- **2D fingering map** (bottom strip, on by default, toggle with the "Fingering map" button or **F**, remembered):
+  a flat fingerboard with the nut on the left, strings shown as violin tab (E on top), the 1st-position finger spots
+  (low and high 1, 2 and 3, plus 4), a glowing gold dot for the current note, numbered ghost dots for the next three,
+  the bow direction and where on the bow you are (frog to tip). The ghost dot numbered 1 is the card's "Then" note.
+- **Side panel** can be collapsed with the ⇥ button or **P** (remembered). The player works fully without it.
+
+## Tuner
+
+Open it with "Tune my violin" on the home page, "Tuner" in the player, or at `/tuner`. It uses the microphone
+(`getUserMedia`) with pitchy's McLeod pitch detection (median and exponential smoothing). A4 is adjustable from 415
+to 446 Hz. You can let it detect the nearest open string automatically, or follow the guided G → D → A → E mode. The
+needle covers ±50 cents and turns green within ±5 cents. A string counts as tuned after you hold it in tune for 1
+second. Hints say whether to tighten or loosen, and whether to use the fine tuner (under about 50 cents off) or the
+peg (more than that), with a turn diagram. Each string has a ▶ reference tone played with the violin samples, and the
+tuner ignores the speaker while it plays. It shows clear messages when the mic is blocked, missing or on an insecure
+page.
+
 ## Swapping in the Sketchfab violin
 
 1. Download "Violin" by Voldepreuss (CC BY 4.0) as glTF/GLB from Sketchfab (you need an account).
