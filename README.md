@@ -2,7 +2,7 @@
 
 A landscape-only web app. Load a song (bundled MusicXML/MIDI or your own upload) and watch a 3D violin play it:
 **golden dots** show the finger on the right string, and the **bow** tilts to the sounding string and moves
-down-bow or up-bow, with a stroke length that matches each note. Audio comes from a Tone.js synth. You can also link
+down-bow or up-bow, with a stroke length that matches each note. Audio is a real sampled violin (VSO2 samples via tonejs-instruments, CC BY 3.0) played through `Tone.Sampler`. You can also link
 a YouTube video to play picture-in-picture.
 
 ## Run
@@ -28,8 +28,8 @@ To regenerate the starter scores, run `node scripts/make-songs.mjs`.
   down-bow after a rest. Stroke length is proportional to duration and stays inside the hair.
 - `lib/engine.ts`: a single master clock. With no video, the Tone.js Transport is the clock: notes are scheduled
   in ticks at a 60 bpm base, so the tempo slider just scales `bpm`. When a video is linked, the YouTube player's
-  `getCurrentTime()` minus the "notes start at" offset is the clock. The synth is muted, or kept in sync with the
-  video when "guide synth" is on.
+  `getCurrentTime()` minus the "notes start at" offset is the clock. The violin audio is muted, or kept in sync with the
+  video when "play violin audio with video" is on.
 - `components/three/FingerboardMath.ts`: model-space constants (L = 328 mm) and the dot formula
   `d = L·(1 − 2^(−n/12))`.
 - `components/three/*`: the procedural violin, strings (the sounding string glows), golden and ghost dots, the bow
@@ -48,5 +48,5 @@ To regenerate the starter scores, run `node scripts/make-songs.mjs`.
 
 - The violin is a procedural placeholder until `violin.glb` is added.
 - YouTube sync is basic: a manual intro offset, the video as the clock, and playback rates limited to what YouTube
-  offers. Videos that block embedding fall back to the synth. Nothing is downloaded from YouTube.
+  offers. Videos that block embedding fall back to the violin audio. Nothing is downloaded from YouTube.
 - No mic or wait mode yet (that's Stage 2). Uploaded songs are kept in this browser's localStorage only.

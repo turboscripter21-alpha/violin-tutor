@@ -83,7 +83,7 @@ export default function TransportBar({
         </div>
         <input type="range" min={0.25} max={1.5} step={0.05} value={rate} onChange={(e) => onRate(Number(e.target.value))} aria-label="Tempo" />
       </div>
-      <button className="t-btn" onClick={onMute} aria-label={muted ? "Unmute" : "Mute"} title={muted ? "Unmute synth" : "Mute synth"}>
+      <button className="t-btn" onClick={onMute} aria-label={muted ? "Unmute" : "Mute"} title={muted ? "Unmute violin" : "Mute violin"}>
         {muted ? "🔇" : "🔊"}
       </button>
     </div>

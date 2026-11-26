@@ -5,7 +5,7 @@ import { loadYouTubeApi, type YTPlayer } from "@/lib/youtube";
 /**
  * Picture-in-picture YouTube player using the official IFrame API.
  * When ready, the player becomes the master clock (see PlaybackEngine).
- * Errors 101/150 mean the owner blocked embedding: we report it and fall back to the synth.
+ * Errors 101/150 mean the owner blocked embedding: we report it and fall back to the violin audio.
  */
 export default function YouTubeSync({
   videoId,
@@ -52,8 +52,8 @@ export default function YouTubeSync({
             onError: (e: { data: number }) => {
               const msg =
                 e.data === 101 || e.data === 150
-                  ? "The video owner doesn't allow embedding. Playing the synth instead."
-                  : "This video can't be played here. Playing the synth instead.";
+                  ? "The video owner doesn't allow embedding. Playing the violin audio instead."
+                  : "This video can't be played here. Playing the violin audio instead.";
               setStatus(msg);
               cbs.current.onError(msg);
             },
@@ -62,7 +62,7 @@ export default function YouTubeSync({
       })
       .catch((err) => {
         setStatus(String(err.message ?? err));
-        cbs.current.onError("Could not load the YouTube player. Playing the synth instead.");
+        cbs.current.onError("Could not load the YouTube player. Playing the violin audio instead.");
       });
     return () => {
       alive = false;

@@ -225,8 +225,8 @@ export default function PlayerClient({ songId }: { songId: string }) {
             {ytId ? (
               <>
                 <label className="toggle">
-                  <input type="checkbox" checked={guide} onChange={(e) => setGuide(e.target.checked)} /> Guide synth with
-                  video
+                  <input type="checkbox" checked={guide} onChange={(e) => setGuide(e.target.checked)} /> Play violin audio
+                  with video
                 </label>
                 <p className="muted" style={{ margin: "6px 0 0" }}>
                   The video is the clock. Set “Notes start at” to the second where the melody begins.
@@ -314,7 +314,7 @@ export default function PlayerClient({ songId }: { songId: string }) {
         ) : (
           <>Placeholder violin (procedural) · </>
         )}
-        Bow: 3DAssets.dev (CC0)
+        Bow: 3DAssets.dev (CC0) · Violin samples: VSO2 via tonejs-instruments (CC BY 3.0)
       </div>
     </main>
   );
