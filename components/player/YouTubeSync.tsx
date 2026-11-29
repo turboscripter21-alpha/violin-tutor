@@ -15,7 +15,9 @@ export default function YouTubeSync({
   onState,
   onError,
   onClose,
+  firstNote = 0,
 }: {
+  firstNote?: number;
   videoId: string;
   offset: number;
   onOffset: (s: number) => void;
@@ -27,6 +29,7 @@ export default function YouTubeSync({
   const host = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState("Loading video…");
   const cbs = useRef({ onReady, onState, onError });
+  const playerRef = useRef<YTPlayer | null>(null);
   cbs.current = { onReady, onState, onError };
 
   useEffect(() => {
@@ -43,6 +46,7 @@ export default function YouTubeSync({
           events: {
             onReady: () => {
               setStatus("");
+              playerRef.current = player;
               cbs.current.onReady(player!);
             },
             onStateChange: (e: { data: number }) => {
@@ -76,20 +80,43 @@ export default function YouTubeSync({
     <div className="card pip">
       <div className="pip-frame" ref={host} />
       {status && <p className="muted" style={{ margin: "6px 4px 0" }}>{status}</p>}
-      <div className="row" style={{ marginTop: 8, justifyContent: "space-between" }}>
-        <label className="toggle" title="Seconds of intro before the first note">
+      <div className="row" style={{ marginTop: 8, justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
+        <label className="toggle" title="Video time (seconds) where the song's first beat is">
           Notes start at
           <input
             type="number"
             min={0}
-            step={0.1}
-            value={offset}
+            step={0.05}
+            value={Math.round(offset * 100) / 100}
             onChange={(e) => onOffset(Math.max(0, Number(e.target.value) || 0))}
             className="input"
             style={{ width: 76, padding: "6px 8px", fontSize: 13 }}
+            aria-label="Video offset in seconds"
           />
           s
         </label>
+        <div className="row" style={{ gap: 4 }}>
+          <button className="pill" onClick={() => onOffset(Math.max(0, offset - 0.1))} title="Notes earlier by 0.1 s" aria-label="Nudge notes earlier">
+            −0.1
+          </button>
+          <button className="pill" onClick={() => onOffset(offset + 0.1)} title="Notes later by 0.1 s" aria-label="Nudge notes later">
+            +0.1
+          </button>
+        </div>
+      </div>
+      <div className="row" style={{ marginTop: 6, justifyContent: "space-between", gap: 6 }}>
+        <button
+          className="pill on"
+          title="Play the video and tap exactly when the first note of the tune is heard"
+          onClick={() => {
+            const p = playerRef.current;
+            if (!p) return;
+            const vt = p.getCurrentTime();
+            onOffset(Math.max(0, Math.round((vt - firstNote - 0.12) * 100) / 100)); // ~120 ms reaction time
+          }}
+        >
+          👆 Tap at first note
+        </button>
         <button className="pill" onClick={onClose}>
           Close video
         </button>

@@ -160,6 +160,10 @@ export default function PlayerClient({ songId }: { songId: string }) {
           setTime(t0);
         }
         setSong(s);
+        if (!yt && s.youtube) {
+          setYtId(s.youtube);
+          setOffset(s.videoOffset ?? 0);
+        }
         setTick((k) => k + 1);
         (window as unknown as { __violinTutor?: unknown }).__violinTutor = {
           engine: e,
@@ -438,7 +442,19 @@ export default function PlayerClient({ songId }: { songId: string }) {
 
   useEffect(() => {
     if (engine.current?.videoMaster) engine.current.videoOffset = offset;
-  }, [offset]);
+    // remember the sync for songs saved in My library
+    const s = engine.current?.song;
+    if (s && ytId && (s.id.startsWith("lib-") || s.id.startsWith("upload-")) && (s.youtube !== ytId || s.videoOffset !== offset)) {
+      const t = setTimeout(() => {
+        try {
+          const k = "violin-tutor:upload:" + s.id;
+          const stored = JSON.parse(localStorage.getItem(k) || "null");
+          if (stored) localStorage.setItem(k, JSON.stringify({ ...stored, youtube: ytId, videoOffset: offset }));
+        } catch {}
+      }, 400);
+      return () => clearTimeout(t);
+    }
+  }, [offset, ytId]);
   useEffect(() => engine.current?.setGuideWithVideo(guide), [guide]);
 
   if (error)
@@ -484,6 +500,9 @@ export default function PlayerClient({ songId }: { songId: string }) {
               : ""}
           </span>
         </div>
+        <Link className="icon-btn" href={`/edit/${songId}`} title="Fix notes in the editor" aria-label="Edit notes">
+          ✏️
+        </Link>
         <div className="seg card" role="group" aria-label="Version">
           {ARRANGEMENTS.map((a) => (
             <button key={a.id} className={`pill ${arrUsed === a.id ? "on" : ""}`} onClick={() => chooseArrangement(a.id)} title={a.hint} aria-pressed={arrUsed === a.id}>
@@ -594,6 +613,7 @@ export default function PlayerClient({ songId }: { songId: string }) {
             engine.current?.attachVideo(null);
           }}
           onClose={closeVideo}
+          firstNote={song?.notes[0]?.time ?? 0}
         />
       )}
 

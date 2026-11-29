@@ -7,6 +7,7 @@ import TunerButton from "@/components/tuner/TunerButton";
 const LINKS = [
   { href: "/", label: "Songs", icon: "🎵" },
   { href: "/learn", label: "Learn", icon: "🎓" },
+  { href: "/import", label: "Import", icon: "➕" },
 ];
 
 /** Top bar for every page except the player. */

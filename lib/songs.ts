@@ -12,11 +12,11 @@ export function buildSong(
   title: string,
   source: string,
   raw: RawNote[],
-  extra: { composer?: string; bpm?: number; tonic?: number } = {},
+  extra: { composer?: string; bpm?: number; tonic?: number; noTrim?: boolean } = {},
 ): Song {
   const mono = monophonic(raw);
   if (!mono.length) throw new Error("No playable melody notes found.");
-  const t0 = mono[0].time > 2 ? mono[0].time - 0.5 : 0; // trim long silent intros
+  const t0 = !extra.noTrim && mono[0].time > 2 ? mono[0].time - 0.5 : 0; // trim long silent intros
   const shifted = mono.map((n) => ({ ...n, time: n.time - t0 }));
   const { notes, shift } = fitToViolin(shifted);
   const mapped = mapNotes(notes);
