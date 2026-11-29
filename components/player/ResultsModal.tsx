@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import type { Song } from "@/lib/types";
 import { LEVELS, type PracticeSummary } from "@/lib/practice";
-import { sargamName } from "@/lib/fingering";
+import { noteNames, useSettings } from "@/lib/settings";
 
 const FINGER = ["open", "1st finger", "2nd finger", "3rd finger", "4th finger"];
 
@@ -23,6 +23,7 @@ export default function ResultsModal({
   onSlower: () => void;
   onClose: () => void;
 }) {
+  const cfg = useSettings();
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
@@ -82,10 +83,10 @@ export default function ResultsModal({
                 return (
                   <li key={r.index}>
                     <b>
-                      #{r.index + 1} {n.name}
+                      #{r.index + 1} {noteNames(n.midi, cfg, song.tonic).primary}
                     </b>{" "}
                     <span className="muted">
-                      ({sargamName(n.midi, song.tonic ?? 0)}, {n.string} string, {FINGER[n.finger] ?? `finger ${n.finger}`})
+                      ({noteNames(n.midi, cfg, song.tonic).secondary}, {n.string} string, {FINGER[n.finger] ?? `finger ${n.finger}`})
                     </span>{" "}
                     · {bits.join(", ") || "slow"}
                   </li>

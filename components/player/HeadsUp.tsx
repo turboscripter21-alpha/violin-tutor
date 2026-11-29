@@ -1,7 +1,8 @@
 "use client";
 import type { Note, Song } from "@/lib/types";
 import { noteStateAt } from "@/lib/timeline";
-import { midiToName, sargamName } from "@/lib/fingering";
+import { midiToName } from "@/lib/fingering";
+import { noteNames, useSettings } from "@/lib/settings";
 import { FEEDBACK_COLORS, pitchHint, type PracticeView } from "@/lib/practiceView";
 
 const FINGER_TEXT = ["Open string", "1st finger", "2nd finger", "3rd finger", "4th finger"];
@@ -54,6 +55,8 @@ function BowArrow({ dir, size = 34 }: { dir: "down" | "up"; size?: number }) {
  */
 export default function HeadsUp({ song, time, rate, practice, micNote }: { song: Song; time: number; rate: number; practice?: PracticeView | null; micNote?: string | null }) {
   const { st, shown, after, sounding } = focusNotes(song, time, practice?.focus);
+  const cfg = useSettings();
+  const nn = (m: number) => noteNames(m, cfg, song.tonic);
   if (micNote)
     return (
       <div className="headsup card mic-note" role="status">
@@ -91,9 +94,18 @@ export default function HeadsUp({ song, time, rate, practice, micNote }: { song:
             <b>{FINGER_TEXT[shown.finger]}</b>
           </div>
           <div className="hu-line2">
-            {shown.name.replace(/\d+$/, "")}
-            <sub>{shown.name.match(/\d+$/)?.[0]}</sub>
-            <span className="hu-sargam">{sargamName(shown.midi, song.tonic)}</span>
+            {cfg.sargam ? (
+              <>
+                {nn(shown.midi).primary}
+                <span className="hu-sargam">{shown.name}</span>
+              </>
+            ) : (
+              <>
+                {shown.name.replace(/\d+$/, "")}
+                <sub>{shown.name.match(/\d+$/)?.[0]}</sub>
+                <span className="hu-sargam">{nn(shown.midi).secondary}</span>
+              </>
+            )}
             {shown.position > 1 && <span className="hu-pos">{shown.position}th pos</span>}
           </div>
           <div className={`hu-bow ${shown.bow}`}>
@@ -111,7 +123,7 @@ export default function HeadsUp({ song, time, rate, practice, micNote }: { song:
             <>
               <div className="hu-you">
                 <span className="hu-you-label" style={{ color: fbColor }}>
-                  {fb!.detectedMidi !== null ? `You: ${midiToName(Math.round(fb!.detectedMidi))}` : "You: —"}
+                  {fb!.detectedMidi !== null ? `You: ${cfg.sargam ? nn(Math.round(fb!.detectedMidi)).primary : midiToName(Math.round(fb!.detectedMidi))}` : "You: —"}
                 </span>
                 <CentsNeedle cents={fb!.cents !== null && Math.abs(fb!.cents) <= 50 ? fb!.cents : fb!.cents === null ? null : Math.sign(fb!.cents) * 50} tol={practice.tolerance} />
                 <span className="hu-you-c" style={{ color: fbColor }}>
@@ -124,8 +136,8 @@ export default function HeadsUp({ song, time, rate, practice, micNote }: { song:
                   : fb!.cents === null
                     ? practice.waitMode
                       ? practice.waiting
-                        ? `Waiting for you: play ${shown.name}`
-                        : `Next: ${shown.name}`
+                        ? `Waiting for you: play ${nn(shown.midi).primary}`
+                        : `Next: ${nn(shown.midi).primary}`
                       : "Play along…"
                     : pitchHint(fb!.cents, practice.tolerance, shown.finger === 0)}
               </div>
@@ -151,7 +163,7 @@ export default function HeadsUp({ song, time, rate, practice, micNote }: { song:
             {after.string}
           </span>
           <span>
-            {after.name} · {sargamName(after.midi, song.tonic)}
+            {nn(after.midi).primary} · {nn(after.midi).secondary}
           </span>
           <span className={`hu-then-bow ${after.bow}`}>
             <BowArrow dir={after.bow} size={16} />

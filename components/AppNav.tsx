@@ -8,6 +8,8 @@ const LINKS = [
   { href: "/", label: "Songs", icon: "🎵" },
   { href: "/learn", label: "Learn", icon: "🎓" },
   { href: "/import", label: "Import", icon: "➕" },
+  { href: "/progress", label: "Progress", icon: "📈" },
+  { href: "/settings", label: "Settings", icon: "⚙️" },
 ];
 
 /** Top bar for every page except the player. */

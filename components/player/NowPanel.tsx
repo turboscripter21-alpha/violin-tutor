@@ -2,11 +2,14 @@
 import type { Song } from "@/lib/types";
 import { noteStateAt } from "@/lib/timeline";
 import { STRING_COLORS } from "./TransportBar";
+import { noteNames, useSettings } from "@/lib/settings";
 
 const FINGER_NAMES = ["Open", "1st", "2nd", "3rd", "4th"];
 
 export default function NowPanel({ song, time }: { song: Song; time: number }) {
   const st = noteStateAt(song.notes, time);
+  const cfg = useSettings();
+  const nn = (m: number) => noteNames(m, cfg, song.tonic);
   const n = st.current ?? song.notes[Math.max(0, st.index)] ?? null;
   const upcoming = song.notes.slice(st.index + 1, st.index + 6);
   return (
@@ -17,7 +20,7 @@ export default function NowPanel({ song, time }: { song: Song; time: number }) {
           <div className={`now-finger ${n.finger === 0 ? "open" : ""}`}>{n.finger === 0 ? `Open\n${n.string}` : n.finger}</div>
           <div className="now-meta">
             <span className="big">
-              {n.name} · {n.string} string
+              {nn(n.midi).primary} · {n.string} string
             </span>
             <span className="muted">
               {FINGER_NAMES[n.finger]} finger{n.finger === 0 ? " (no finger)" : ""}
@@ -46,7 +49,7 @@ export default function NowPanel({ song, time }: { song: Song; time: number }) {
             {upcoming.map((u) => (
               <span key={u.index} style={{ borderColor: STRING_COLORS[u.stringIndex] }}>
                 {u.string}
-                {u.finger === 0 ? "0" : u.finger} · {u.name}
+                {u.finger === 0 ? "0" : u.finger} · {nn(u.midi).primary}
               </span>
             ))}
           </div>

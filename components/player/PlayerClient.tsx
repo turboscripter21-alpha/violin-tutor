@@ -26,6 +26,7 @@ import { getSkill, levelProfile } from "@/lib/levels";
 import { LEVEL_LABEL } from "@/lib/catalog";
 import { markLessonDone } from "@/lib/lessons";
 import { recordSession } from "@/lib/progress";
+import { setSettings, useSettings } from "@/lib/settings";
 
 const LEVEL_ORDER: Level[] = ["easy", "normal", "strict"];
 const COUNT_IN_SEC = 3;
@@ -85,6 +86,7 @@ export default function PlayerClient({ songId }: { songId: string }) {
   }, []);
   const engine = useRef<PlaybackEngine | null>(null);
   const dark = useTheme();
+  const cfg = useSettings();
 
   // ---- practice (mic) state ----
   const session = useRef<PracticeSession | null>(null);
@@ -518,6 +520,14 @@ export default function PlayerClient({ songId }: { songId: string }) {
             </button>
           ))}
         </div>
+        <button
+          className={`pill sargam-pill ${cfg.sargam ? "on" : ""}`}
+          onClick={() => setSettings({ sargam: !cfg.sargam })}
+          aria-pressed={cfg.sargam}
+          title={cfg.sargam ? "Showing sargam (Sa Re Ga). Click for C D E names." : "Show Indian sargam names (Sa Re Ga)"}
+        >
+          {cfg.sargam ? "Sa Re Ga" : "C D E"}
+        </button>
         <TunerButton
           className="btn"
           label="🎚 Tuner"

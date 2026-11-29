@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Note, Song } from "@/lib/types";
 import { focusNotes } from "./HeadsUp";
 import { fingerNote, midiToName, OPEN_MIDI, sargamName } from "@/lib/fingering";
+import { noteNames, useSettings } from "@/lib/settings";
 import { FEEDBACK_COLORS, type PracticeView } from "@/lib/practiceView";
 
 /**
@@ -42,6 +43,7 @@ function useWidth<T extends HTMLElement>() {
 export default function FingerboardStrip({ song, time, practice }: { song: Song; time: number; practice?: PracticeView | null }) {
   const [ref, size] = useWidth<HTMLDivElement>();
   const width = size.w;
+  const cfg = useSettings();
 
   // Same focus logic as the heads-up card: ghost #1 is the card's "Then" note.
   const { st, shown } = focusNotes(song, time, practice?.focus);
@@ -121,7 +123,7 @@ export default function FingerboardStrip({ song, time, practice }: { song: Song;
                 {/* note names at 1st-position spots */}
                 {SPOTS.map((s) => (
                   <text key={s.n} x={(xOf(s.n) + xOf(s.n - 1)) / 2} y={y - 6} textAnchor="middle" className="fb-spot">
-                    {midiToName(OPEN_MIDI[si] + s.n).replace(/\d+$/, "")}
+                    {cfg.sargam ? sargamName(OPEN_MIDI[si] + s.n, cfg.tonic ?? song.tonic ?? 0) : midiToName(OPEN_MIDI[si] + s.n).replace(/\d+$/, "")}
                   </text>
                 ))}
               </g>
@@ -170,7 +172,7 @@ export default function FingerboardStrip({ song, time, practice }: { song: Song;
           <>
             <div className="fb-note">
               <span className="fb-big">
-                {shown.name} <span className="fb-sargam">{sargamName(shown.midi, song.tonic)}</span>
+                {noteNames(shown.midi, cfg, song.tonic).primary} <span className="fb-sargam">{noteNames(shown.midi, cfg, song.tonic).secondary}</span>
               </span>
               <span className="muted">
                 {shown.string} string · {shown.finger === 0 ? "open" : `${FINGER_TEXT[shown.finger]} finger`}
