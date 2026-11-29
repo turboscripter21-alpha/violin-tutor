@@ -7,6 +7,7 @@ import HeroSearch from "@/components/home/HeroSearch";
 import SongList from "@/components/home/SongList";
 import { useTheme } from "@/components/ThemeToggle";
 import { youtubeId } from "@/lib/youtube";
+import SceneBoundary from "@/components/SceneBoundary";
 
 const ScrollViolin = dynamic(() => import("@/components/home/ScrollViolin"), { ssr: false, loading: () => <div className="sv-loading">🎻</div> });
 
@@ -47,7 +48,11 @@ export default function Home() {
     <main className="home landing">
       <AppNav />
       <div className="sv-stage" aria-hidden>
-        {!reduced ? <ScrollViolin progress={progress} dark={dark} /> : <div className="sv-loading">🎻</div>}
+        {!reduced ? (
+          <SceneBoundary>
+            <ScrollViolin progress={progress} dark={dark} />
+          </SceneBoundary>
+        ) : <div className="sv-loading">🎻</div>}
       </div>
 
       <section className="land-hero">

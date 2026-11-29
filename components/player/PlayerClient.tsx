@@ -15,6 +15,7 @@ import FingerboardStrip from "./FingerboardStrip";
 import HeadsUp from "./HeadsUp";
 import TunerButton from "@/components/tuner/TunerButton";
 import ResultsModal from "./ResultsModal";
+import SceneBoundary from "@/components/SceneBoundary";
 import { mic, MIC_MESSAGES } from "@/lib/mic";
 import { useMicState } from "@/components/tuner/usePitch";
 import { LEVELS, loadBest, PracticeSession, saveBest, type Level, type PracticeSummary } from "@/lib/practice";
@@ -63,7 +64,9 @@ export default function PlayerClient({ songId }: { songId: string }) {
   useEffect(() => {
     try {
       if (localStorage.getItem("vt-strip") === "0") setShowStrip(false);
-      if (localStorage.getItem("vt-side") === "0") setShowSide(false);
+      const side = localStorage.getItem("vt-side");
+      // Phones in landscape: start with the side panel closed so the violin stays visible.
+      if (side === "0" || (side === null && window.innerHeight < 460)) setShowSide(false);
     } catch {}
   }, []);
   const toggleSide = useCallback(() => {
@@ -187,7 +190,6 @@ export default function PlayerClient({ songId }: { songId: string }) {
       }
       session.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [songId, arrReq]);
 
   const chooseArrangement = useCallback((a: Arrangement) => {
@@ -476,6 +478,7 @@ export default function PlayerClient({ songId }: { songId: string }) {
     <main className={`player ${showStrip ? "" : "no-strip"} ${showSide ? "" : "no-side"} ${ytId ? "has-pip" : ""}`}>
       <div className="player-canvas">
         {song && (
+          <SceneBoundary>
           <ViolinScene
             notes={song.notes}
             getTime={getTime}
@@ -486,6 +489,7 @@ export default function PlayerClient({ songId }: { songId: string }) {
             onViolinGlb={setViolinGlb}
             panel={showSide ? 310 : 0}
           />
+          </SceneBoundary>
         )}
         {!song && <div className="loading">Loading song…</div>}
       </div>

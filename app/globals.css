@@ -518,3 +518,29 @@ html[data-theme="dark"] .tu-screw { fill: #4b5563; stroke: #9ca3af; }
   .story-step { min-height: 92dvh; }
   .story-step .card { max-width: 46vw; }
 }
+
+/* ---------- Stage 6: a11y ---------- */
+.skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--lime); color: var(--lime-ink); padding: 10px 14px; border-radius: 12px; font-weight: 800; }
+.skip-link:focus { top: 12px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+.credits-md table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.credits-md td, .credits-md th { border-bottom: 1px solid var(--chip-border); padding: 6px; text-align: left; vertical-align: top; }
+
+/* ---------- Stage 6: phone landscape (short screens) ---------- */
+@media (max-height: 460px) {
+  .player-top { top: 8px; left: 10px; right: 10px; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .player-top::-webkit-scrollbar { display: none; }
+  .player-top > * { flex: none; }
+  .player-top .pills .pill, .player-top .seg .pill { padding: 6px 10px; font-size: 12px; }
+  .player-top .pills { display: none; }
+  .song-chip h1 { max-width: 130px; }
+  .player:not(.no-strip) { --strip-h: 112px; }
+  .fb-strip { grid-template-columns: 1fr 150px; padding: 4px 10px 4px 4px; border-radius: 18px; }
+  .headsup { top: 52px; left: 10px; width: 220px; }
+  .hu-then { display: none; }
+  .side { top: 52px; width: 230px; right: 10px; }
+  .transport { left: 10px; height: 52px; padding: 4px 8px 4px 4px; }
+  .player:not(.no-side) .transport { right: 250px; }
+  .play-btn { width: 42px; height: 42px; }
+  .tempo { width: 96px; }
+}

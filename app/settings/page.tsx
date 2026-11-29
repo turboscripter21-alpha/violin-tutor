@@ -14,9 +14,11 @@ export default function SettingsPage() {
   const [code, setCode] = useState<string | null>(null);
   const [codeInput, setCodeInput] = useState("");
   const [skill, setSkill] = useState<string | null>(null);
+  const [stored, setStored] = useState(0);
   useEffect(() => {
     httpCloud.status().then(setCloud);
     setCode(getSyncCode());
+    setStored(Object.keys(exportAll().data).length);
     const s = getSkill();
     setSkill(s ? levelProfile(s).label : null);
   }, []);
@@ -73,7 +75,7 @@ export default function SettingsPage() {
             </button>
             <input ref={file} type="file" hidden accept="application/json,.json" onChange={(e) => e.target.files?.[0] && onImport(e.target.files[0])} />
           </div>
-          <p className="muted">{Object.keys(typeof window !== "undefined" ? exportAll().data : {}).length} items stored · level: {skill ?? "not set"}</p>
+          <p className="muted">{stored} items stored · level: {skill ?? "not set"}</p>
         </div>
 
         <div className="card">
