@@ -2,8 +2,7 @@
 import { useState } from "react";
 import HeroSearch from "@/components/home/HeroSearch";
 import SongList from "@/components/home/SongList";
-import ThemeToggle from "@/components/ThemeToggle";
-import TunerButton from "@/components/tuner/TunerButton";
+import AppNav from "@/components/AppNav";
 import { youtubeId } from "@/lib/youtube";
 
 export default function Home() {
@@ -11,15 +10,7 @@ export default function Home() {
   const yt = youtubeId(query);
   return (
     <main className="home">
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark">𝄞</span> Violin Tutor
-        </div>
-        <div className="row">
-          <TunerButton className="btn btn-lime" label="🎚 Tune my violin" />
-          <ThemeToggle />
-        </div>
-      </header>
+      <AppNav />
 
       <section className="hero">
         <div className="card hero-copy">

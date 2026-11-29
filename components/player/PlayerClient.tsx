@@ -21,6 +21,11 @@ import { LEVELS, loadBest, PracticeSession, saveBest, type Level, type PracticeS
 import type { PracticeView } from "@/lib/practiceView";
 import { getReferenceSampler } from "@/lib/violinSampler";
 import { midiToName } from "@/lib/fingering";
+import { arrange, ARRANGEMENTS, type Arrangement } from "@/lib/arrange";
+import { getSkill, levelProfile } from "@/lib/levels";
+import { LEVEL_LABEL } from "@/lib/catalog";
+import { markLessonDone } from "@/lib/lessons";
+import { recordSession } from "@/lib/progress";
 
 const LEVEL_ORDER: Level[] = ["easy", "normal", "strict"];
 const COUNT_IN_SEC = 3;
@@ -35,10 +40,14 @@ const ALL_PRESETS: CameraPreset[] = ["player", "side", "closeup", "bridge"];
 
 export default function PlayerClient({ songId }: { songId: string }) {
   const [song, setSong] = useState<Song | null>(null);
+  const [arrReq, setArrReq] = useState<Arrangement | null>(null);
+  const [arrUsed, setArrUsed] = useState<Arrangement>("original");
   const [error, setError] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [rate, setRate] = useState(1);
+  const rateRef = useRef(1);
+  rateRef.current = rate;
   const [muted, setMuted] = useState(false);
   const [preset, setPreset] = useState<CameraPreset>("player");
   const [tick, setTick] = useState(0);
@@ -122,11 +131,28 @@ export default function PlayerClient({ songId }: { songId: string }) {
     const cam = qs.get("cam") as CameraPreset | null;
     if (cam && ALL_PRESETS.includes(cam)) setPreset(cam);
     loadSong(songId)
-      .then((s) => {
+      .then((base) => {
         if (!alive) return;
+        const skill = getSkill();
+        const qv = qs.get("v") as Arrangement | null;
+        const want: Arrangement =
+          arrReq ?? (qv && ARRANGEMENTS.some((a) => a.id === qv) ? qv : songId.startsWith("lesson-") || !skill ? "original" : levelProfile(skill).arrangement);
+        const s = arrange(base, want);
+        setArrUsed(want);
+        if (!arrReq && skill && !qs.get("tempo")) {
+          const r = levelProfile(skill).tempo;
+          setRate(r);
+          queueMicrotask(() => engine.current?.setRate(r));
+        }
+        const qt = Number(qs.get("tempo"));
+        if (qt >= 0.25 && qt <= 1.5) {
+          setRate(qt);
+          queueMicrotask(() => engine.current?.setRate(qt));
+        }
         engine.current?.dispose();
         const e = new PlaybackEngine(s);
         engine.current = e;
+        if (rateRef.current !== 1) e.setRate(rateRef.current);
         e.preload();
         const t0 = Number(qs.get("t"));
         if (t0 > 0) {
@@ -155,7 +181,17 @@ export default function PlayerClient({ songId }: { songId: string }) {
       }
       session.current = null;
     };
-  }, [songId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [songId, arrReq]);
+
+  const chooseArrangement = useCallback((a: Arrangement) => {
+    const u = new URL(window.location.href);
+    u.searchParams.set("v", a);
+    u.searchParams.delete("t");
+    window.history.replaceState(null, "", u.toString());
+    setPlaying(false);
+    setArrReq(a);
+  }, []);
 
   // UI clock (~20 fps) + end of song
   useEffect(() => {
@@ -196,6 +232,8 @@ export default function PlayerClient({ songId }: { songId: string }) {
         if (ps.finished) {
           const sm = ps.summary();
           const isBest = saveBest(e.song.id, sm);
+          recordSession(e.song, sm, ps.results);
+          if (e.song.id.startsWith("lesson-") && sm.accuracy >= 80) markLessonDone(e.song.id);
           const b = loadBest(e.song.id)[sm.mode];
           setSummary({ s: sm, isBest, best: b ? { accuracy: b.accuracy, timing: b.timing } : null });
           setPlaying(false);
@@ -442,9 +480,16 @@ export default function PlayerClient({ songId }: { songId: string }) {
           <h1>{song?.title ?? "…"}</h1>
           <span className="muted">
             {song
-              ? `${song.source} · ${song.notes.length} notes${song.transposed ? ` · moved ${song.transposed > 0 ? "up" : "down"} ${Math.abs(song.transposed / 12)} octave(s) to fit the violin` : ""}`
+              ? `${song.level ? LEVEL_LABEL[song.level] + " · " : ""}${song.notes.length} notes${song.transposed ? ` · ${song.transposed % 12 === 0 ? `moved ${Math.abs(song.transposed / 12)} octave(s) ${song.transposed > 0 ? "up" : "down"}` : `transposed ${song.transposed > 0 ? "+" : ""}${song.transposed}`}` : ""}`
               : ""}
           </span>
+        </div>
+        <div className="seg card" role="group" aria-label="Version">
+          {ARRANGEMENTS.map((a) => (
+            <button key={a.id} className={`pill ${arrUsed === a.id ? "on" : ""}`} onClick={() => chooseArrangement(a.id)} title={a.hint} aria-pressed={arrUsed === a.id}>
+              {a.label}
+            </button>
+          ))}
         </div>
         <div style={{ flex: 1 }} />
         <div className="pills card" style={{ padding: 6, borderRadius: 999 }}>

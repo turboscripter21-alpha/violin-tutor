@@ -40,15 +40,30 @@ export interface Song {
   tonic?: number; // pitch class (0-11) used as Sa for sargam names
   duration: number;
   notes: Note[];
+  arrangement?: "easy" | "medium" | "original";
+  savedAt?: number;
+  /** YouTube video this song was made from / synced to. */
+  youtube?: string;
+  videoOffset?: number;
+  level?: SkillLevel;
 }
+
+export type SkillLevel = "beginner" | "elementary" | "intermediate" | "advanced";
 
 export interface CatalogEntry {
   id: string;
   title: string;
   subtitle: string;
   group: "Indian" | "International";
-  file: string; // under /songs
-  format: "musicxml" | "midi";
+  file?: string; // under /songs
+  format: "musicxml" | "midi" | "notation";
+  /** Inline melody (see lib/notation.ts) instead of a file. */
+  notation?: string;
+  bpm?: number;
+  /** Sa (pitch class) for Indian pieces. */
+  tonic?: number;
+  level: SkillLevel;
+  tags?: string[];
   licence: string;
   youtube?: string;
 }

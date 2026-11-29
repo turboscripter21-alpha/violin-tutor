@@ -404,3 +404,26 @@ html[data-theme="dark"] .tu-screw { fill: #4b5563; stroke: #9ca3af; }
   .t-btn { width: 36px; height: 36px; }
   .tempo { width: 120px; }
 }
+
+/* ---------- Stage 3+: nav, learn, skill test ---------- */
+.navlinks { display: flex; gap: 6px; padding: 6px !important; border-radius: 999px !important; }
+.navlinks .pill { text-decoration: none; }
+.row { display: flex; align-items: center; gap: 8px; }
+.seg { display: flex; gap: 4px; padding: 5px !important; border-radius: 999px !important; }
+.seg .pill { padding: 6px 12px; }
+.learn-head { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; }
+.progress-bar { height: 10px; border-radius: 6px; background: var(--chip); border: 1px solid var(--chip-border); overflow: hidden; margin: 8px 0; }
+.progress-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #e3ee7a, #ffc53d); border-radius: 6px; transition: width 200ms var(--ease); }
+.tips { margin: 2px 0 6px; padding-left: 18px; font-size: 13px; color: var(--ink-mid); line-height: 1.45; }
+.song-card.lesson { min-height: 220px; }
+.test-card { max-width: 820px; margin: 10px auto; padding: 28px !important; }
+.test-card h2 { font-size: 26px; margin: 10px 0 16px; }
+.answer-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 14px; }
+.answer { padding: 18px; border-radius: 20px; background: var(--chip); border: 1.5px solid var(--chip-border); font-size: 17px; font-weight: 600; text-align: left; transition: transform 150ms var(--ease), background 150ms; }
+.answer:hover, .answer:focus-visible { background: var(--lime); color: var(--lime-ink); transform: translateY(-2px); }
+:focus-visible { outline: 3px solid #7c6cf0; outline-offset: 2px; }
+@media (max-height: 500px) {
+  .learn-head { grid-template-columns: 1fr 1fr; }
+  .test-card { padding: 16px !important; }
+  .navlinks .lbl { display: none; }
+}

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { CATALOG } from "@/lib/catalog";
+import { CATALOG, LEVEL_LABEL } from "@/lib/catalog";
 
 const TINTS = ["lav", "sky", "mint", "cream"];
 
@@ -26,7 +26,7 @@ export default function SongList({ query, yt }: { query: string; yt: string | nu
             <div className="song-grid">
               {songs.map((s, i) => (
                 <Link key={s.id} href={`/play/${s.id}${yt ? `?yt=${yt}` : ""}`} className={`card song-card ${TINTS[(i + (g === "Indian" ? 2 : 0)) % 4]}`}>
-                  <span className="tag">{s.format === "midi" ? "MIDI" : "MusicXML"}</span>
+                  <span className="tag">{LEVEL_LABEL[s.level]}</span>
                   <h3>{s.title}</h3>
                   <span className="muted">{s.subtitle}</span>
                   <span className="pill on play">▶ Play on violin</span>

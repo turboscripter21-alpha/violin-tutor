@@ -4,13 +4,15 @@ import { parseMusicXml, unzipMxl } from "./musicxml";
 import { fitToViolin } from "./fingering";
 import { mapNotes, monophonic } from "./bowing";
 import { getCatalogEntry } from "./catalog";
+import { getLesson } from "./lessons";
+import { parseNotation } from "./notation";
 
 export function buildSong(
   id: string,
   title: string,
   source: string,
   raw: RawNote[],
-  extra: { composer?: string; bpm?: number } = {},
+  extra: { composer?: string; bpm?: number; tonic?: number } = {},
 ): Song {
   const mono = monophonic(raw);
   if (!mono.length) throw new Error("No playable melody notes found.");
@@ -26,7 +28,7 @@ export function buildSong(
     composer: extra.composer,
     bpm: extra.bpm,
     transposed: shift,
-    tonic: mapped[mapped.length - 1].midi % 12, // melodies usually end on the tonic
+    tonic: extra.tonic ?? mapped[mapped.length - 1].midi % 12, // melodies usually end on the tonic
     duration: last.time + last.duration,
     notes: mapped,
   };
@@ -50,19 +52,47 @@ const stripExt = (n: string) => n.replace(/\.[^.]+$/, "");
 const UPLOAD_PREFIX = "violin-tutor:upload:";
 
 export function saveUploadedSong(song: Song) {
-  localStorage.setItem(UPLOAD_PREFIX + song.id, JSON.stringify(song));
+  localStorage.setItem(UPLOAD_PREFIX + song.id, JSON.stringify({ ...song, savedAt: Date.now() }));
 }
 
 export async function loadSong(id: string): Promise<Song> {
-  if (id.startsWith("upload-")) {
+  if (id.startsWith("upload-") || id.startsWith("lib-")) {
     const raw = localStorage.getItem(UPLOAD_PREFIX + id);
-    if (!raw) throw new Error("This uploaded song is not on this device any more. Upload it again from the home page.");
+    if (!raw) throw new Error("This song is not saved on this device any more. Import it again from the home page.");
     return JSON.parse(raw) as Song;
+  }
+  if (id.startsWith("lesson-")) {
+    const l = getLesson(id);
+    if (!l) throw new Error(`Unknown lesson "${id}".`);
+    const s = buildSong(id, l.title, "Lesson", parseNotation(l.notation, l.bpm), { bpm: l.bpm, tonic: l.tonic });
+    return { ...s, level: l.level };
   }
   const entry = getCatalogEntry(id);
   if (!entry) throw new Error(`Unknown song "${id}".`);
+  if (entry.notation) {
+    const s = buildSong(id, entry.title, "Built-in", parseNotation(entry.notation, entry.bpm ?? 90), { bpm: entry.bpm, tonic: entry.tonic });
+    return { ...s, level: entry.level };
+  }
   const res = await fetch(`/songs/${entry.file}`);
   if (!res.ok) throw new Error(`Could not load ${entry.file}`);
-  const song = await parseScoreFile(entry.file, await res.arrayBuffer(), id);
-  return { ...song, title: entry.title };
+  const song = await parseScoreFile(entry.file!, await res.arrayBuffer(), id);
+  return { ...song, title: entry.title, level: entry.level, tonic: entry.tonic ?? song.tonic };
+}
+
+/** All songs saved on this device (uploads, imports, edited copies), newest first. */
+export function listLibrary(): Song[] {
+  const out: Song[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k?.startsWith(UPLOAD_PREFIX)) continue;
+      try {
+        out.push(JSON.parse(localStorage.getItem(k)!) as Song);
+      } catch {}
+    }
+  } catch {}
+  return out.sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0));
+}
+export function deleteFromLibrary(id: string) {
+  localStorage.removeItem(UPLOAD_PREFIX + id);
 }
