@@ -1,5 +1,5 @@
 "use client";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import type { Song } from "@/lib/types";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -35,6 +35,8 @@ export default function TransportBar({
   onMute,
   strip,
   onStrip,
+  loop,
+  children,
 }: {
   song: Song;
   time: number;
@@ -48,6 +50,8 @@ export default function TransportBar({
   onMute: () => void;
   strip: boolean;
   onStrip: () => void;
+  loop?: { a: number | null; b: number | null };
+  children?: ReactNode;
 }) {
   return (
     <div className="transport" role="toolbar" aria-label="Playback">
@@ -66,6 +70,19 @@ export default function TransportBar({
       </button>
       <div className="timeline">
         <NoteStrip song={song} />
+        {loop && loop.a !== null && (
+          <div
+            className="loop-range"
+            aria-hidden
+            style={{
+              left: `${(loop.a / song.duration) * 100}%`,
+              width: loop.b !== null ? `${((loop.b - loop.a) / song.duration) * 100}%` : 0,
+            }}
+          >
+            <span className="loop-m a">A</span>
+            {loop.b !== null && <span className="loop-m b">B</span>}
+          </div>
+        )}
         <input
           type="range"
           min={0}
@@ -87,8 +104,9 @@ export default function TransportBar({
         </div>
         <input type="range" min={0.25} max={1.5} step={0.05} value={rate} onChange={(e) => onRate(Number(e.target.value))} aria-label="Tempo" />
       </div>
+      {children}
       <button
-        className={`pill ${strip ? "on" : ""}`}
+        className={`pill strip-pill ${strip ? "on" : ""}`}
         onClick={onStrip}
         aria-pressed={strip}
         title="Show / hide the 2D fingering map (F)"

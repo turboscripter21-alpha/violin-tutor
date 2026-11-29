@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Note, Song } from "@/lib/types";
 import { focusNotes } from "./HeadsUp";
-import { midiToName, OPEN_MIDI, sargamName } from "@/lib/fingering";
+import { fingerNote, midiToName, OPEN_MIDI, sargamName } from "@/lib/fingering";
+import { FEEDBACK_COLORS, type PracticeView } from "@/lib/practiceView";
 
 /**
  * Primary 2D fingering view: a flat fingerboard map that is readable at a glance.
@@ -38,13 +39,14 @@ function useWidth<T extends HTMLElement>() {
   return [ref, size] as const;
 }
 
-export default function FingerboardStrip({ song, time }: { song: Song; time: number }) {
+export default function FingerboardStrip({ song, time, practice }: { song: Song; time: number; practice?: PracticeView | null }) {
   const [ref, size] = useWidth<HTMLDivElement>();
   const width = size.w;
 
   // Same focus logic as the heads-up card: ghost #1 is the card's "Then" note.
-  const { st, shown } = focusNotes(song, time);
-  const cur = st.current;
+  const { st, shown } = focusNotes(song, time, practice?.focus);
+  const fb = practice?.feedback;
+  const cur = practice ? (shown && time >= shown.time - 0.005 ? shown : null) : st.current;
   const ghosts = shown ? song.notes.slice(shown.index + 1, shown.index + 4) : [];
 
 
@@ -59,6 +61,15 @@ export default function FingerboardStrip({ song, time }: { song: Song; time: num
   // dots sit in the middle of the finger cell, the same spot as the note-name labels
   const dotX = (n: Note) => (n.finger === 0 ? x0 - 18 : (xOf(n.semitones) + xOf(n.semitones - 1)) / 2);
 
+  // Where the player actually is (from the mic), drawn as a coloured ring
+  let det: { x: number; y: number } | null = null;
+  if (fb && fb.detectedMidi !== null && fb.detectedMidi > 53) {
+    const m = fb.detectedMidi;
+    let si = shown && m >= OPEN_MIDI[shown.stringIndex] - 0.5 && m <= OPEN_MIDI[shown.stringIndex] + SPAN + 0.5 ? shown.stringIndex : fingerNote(Math.max(55, Math.round(m))).stringIndex;
+    if (m < OPEN_MIDI[si] - 0.5) si = 0;
+    const n = m - OPEN_MIDI[si];
+    det = { x: n < 0.5 ? x0 - 18 : (xOf(n) + xOf(n - 1)) / 2, y: rowY(si) };
+  }
   // Bow contact 0..1 (frog..tip) right now
   const bowPos = cur ? cur.bowStart + (cur.bowEnd - cur.bowStart) * st.progress : shown?.bowStart ?? 0;
 
@@ -128,10 +139,20 @@ export default function FingerboardStrip({ song, time }: { song: Song; time: num
               </text>
             </g>
           ))}
+          {/* detected pitch */}
+          {det && (
+            <g className="fb-det">
+              <circle cx={det.x} cy={det.y} r={15} fill="none" stroke={FEEDBACK_COLORS[fb!.state]} strokeWidth={4} />
+              <text x={det.x} y={det.y - 20} textAnchor="middle" className="fb-det-t" style={{ fill: FEEDBACK_COLORS[fb!.state] }}>
+                you
+              </text>
+            </g>
+          )}
           {/* current note */}
           {shown && (
             <g opacity={cur ? 1 : 0.55}>
               <circle cx={dotX(shown)} cy={rowY(shown.stringIndex)} r={19} fill="url(#fbGold)" filter="url(#fbGlow)" className={cur ? "fb-pulse" : ""} />
+              {fb && fb.state !== "silent" && <circle cx={dotX(shown)} cy={rowY(shown.stringIndex)} r={23} fill="none" stroke={FEEDBACK_COLORS[fb.state]} strokeWidth={4} />}
               <text x={dotX(shown)} y={rowY(shown.stringIndex) + 7.5} textAnchor="middle" className="fb-cur-t">
                 {shown.finger}
               </text>

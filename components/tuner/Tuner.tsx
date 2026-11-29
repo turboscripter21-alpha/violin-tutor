@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePitch } from "./usePitch";
 import { advice, centsOff, freqOf, IN_TUNE_CENTS, nearestString, TUNER_STRINGS } from "@/lib/tuning";
 import { getReferenceSampler } from "@/lib/violinSampler";
+import { mic as micPipe } from "@/lib/mic";
 
 const HOLD_MS = 1000; // must stay in tune this long to count as tuned
 const STRING_COLORS = ["#9b7bd8", "#4aa3df", "#3bbf8f", "#f0a030"];
@@ -127,6 +128,7 @@ export default function Tuner({ onClose }: { onClose?: () => void }) {
   async function playRef(i: number) {
     setRefPlaying(i);
     muteUntil.current = performance.now() + 2600; // don't let the speaker "tune" the string
+    micPipe.ignoreFor(2600);
     try {
       const { Tone, sampler } = await getReferenceSampler();
       sampler.triggerAttackRelease(freqOf(TUNER_STRINGS[i].midi, a4), 2, Tone.now(), 0.8);

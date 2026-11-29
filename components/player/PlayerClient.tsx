@@ -14,6 +14,16 @@ import YouTubeSync from "./YouTubeSync";
 import FingerboardStrip from "./FingerboardStrip";
 import HeadsUp from "./HeadsUp";
 import TunerButton from "@/components/tuner/TunerButton";
+import ResultsModal from "./ResultsModal";
+import { mic, MIC_MESSAGES } from "@/lib/mic";
+import { useMicState } from "@/components/tuner/usePitch";
+import { LEVELS, loadBest, PracticeSession, saveBest, type Level, type PracticeSummary } from "@/lib/practice";
+import type { PracticeView } from "@/lib/practiceView";
+import { getReferenceSampler } from "@/lib/violinSampler";
+import { midiToName } from "@/lib/fingering";
+
+const LEVEL_ORDER: Level[] = ["easy", "normal", "strict"];
+const COUNT_IN_SEC = 3;
 
 const ViolinScene = dynamic(() => import("@/components/three/ViolinScene"), {
   ssr: false,
@@ -67,6 +77,42 @@ export default function PlayerClient({ songId }: { songId: string }) {
   const engine = useRef<PlaybackEngine | null>(null);
   const dark = useTheme();
 
+  // ---- practice (mic) state ----
+  const session = useRef<PracticeSession | null>(null);
+  const listeningRef = useRef(false);
+  const [listening, setListening] = useState(false);
+  const [waitMode, setWaitMode] = useState(true);
+  const [level, setLevel] = useState<Level>("normal");
+  const [loop, setLoop] = useState<{ a: number | null; b: number | null }>({ a: null, b: null });
+  const loopRef = useRef<{ a: number; b: number } | null>(null);
+  const [pview, setPview] = useState<PracticeView | null>(null);
+  const [summary, setSummary] = useState<{ s: PracticeSummary; isBest: boolean; best: { accuracy: number; timing: number | null } | null } | null>(null);
+  const { state: micState } = useMicState();
+  const [micAsked, setMicAsked] = useState(false);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("vt-wait") === "0") setWaitMode(false);
+      const l = localStorage.getItem("vt-level") as Level | null;
+      if (l && l in LEVELS) setLevel(l);
+    } catch {}
+  }, []);
+  useEffect(() => {
+    if (session.current) session.current.waitMode = waitMode;
+    try {
+      localStorage.setItem("vt-wait", waitMode ? "1" : "0");
+    } catch {}
+  }, [waitMode]);
+  useEffect(() => {
+    if (session.current) session.current.level = level;
+    try {
+      localStorage.setItem("vt-level", level);
+    } catch {}
+  }, [level]);
+  useEffect(() => {
+    loopRef.current = loop.a !== null && loop.b !== null && loop.b - loop.a > 0.2 ? { a: loop.a, b: loop.b } : null;
+    if (session.current) session.current.loop = loopRef.current;
+  }, [loop]);
+
   // Load song + URL options (?yt=<id>&t=<seconds>&cam=side)
   useEffect(() => {
     let alive = true;
@@ -89,30 +135,89 @@ export default function PlayerClient({ songId }: { songId: string }) {
         }
         setSong(s);
         setTick((k) => k + 1);
-        (window as unknown as { __violinTutor?: unknown }).__violinTutor = { engine: e, song: s };
+        (window as unknown as { __violinTutor?: unknown }).__violinTutor = {
+          engine: e,
+          song: s,
+          get session() {
+            return session.current;
+          },
+          mic,
+        };
       })
       .catch((err) => alive && setError(err instanceof Error ? err.message : String(err)));
     return () => {
       alive = false;
       engine.current?.dispose();
       engine.current = null;
+      if (listeningRef.current) {
+        listeningRef.current = false;
+        mic.release();
+      }
+      session.current = null;
     };
   }, [songId]);
 
   // UI clock (~20 fps) + end of song
   useEffect(() => {
-    if (!playing) return;
+    if (!playing && !listening) return;
     let raf = 0;
     let last = 0;
+    // the practice clock + scoring run on every mic frame (~50 Hz, independent of rendering)
+    let prevSnap = 0;
+    const offSnap = listening
+      ? mic.onSnapshot((snap) => {
+          const ps = session.current;
+          const e = engine.current;
+          if (!ps || !e) return;
+          const dt = prevSnap ? (snap.t - prevSnap) / 1000 : 0;
+          prevSnap = snap.t;
+          ps.rate = e.rate;
+          ps.tick(dt, snap);
+        })
+      : null;
     const loop = (now: number) => {
       const e = engine.current;
+      const ps = session.current;
+      if (listening && ps && e) {
+        if (now - last > 50) {
+          setTime(ps.time);
+          setPview({
+            focus: ps.focusIndex(),
+            feedback: ps.feedback,
+            waiting: ps.waiting,
+            waitMode: ps.waitMode,
+            countIn: ps.countIn,
+            tolerance: ps.tolerance,
+            live: ps.live(),
+            running: ps.running,
+          });
+          last = now;
+        }
+        if (ps.finished) {
+          const sm = ps.summary();
+          const isBest = saveBest(e.song.id, sm);
+          const b = loadBest(e.song.id)[sm.mode];
+          setSummary({ s: sm, isBest, best: b ? { accuracy: b.accuracy, timing: b.timing } : null });
+          setPlaying(false);
+          ps.seek(loopRef.current?.a ?? 0);
+          setTime(ps.time);
+          setTick((k) => k + 1);
+          if (!ps.running) return void (raf = requestAnimationFrame(loop));
+        }
+        raf = requestAnimationFrame(loop);
+        return;
+      }
       if (e) {
         const t = e.getTime();
         if (now - last > 50) {
           setTime(t);
           last = now;
         }
-        if (t >= e.song.duration + 0.4) {
+        const lp = loopRef.current;
+        if (lp && e.playing && t >= lp.b) {
+          e.seek(lp.a);
+          setTick((k) => k + 1);
+        } else if (t >= e.song.duration + 0.4) {
           e.pause();
           e.seek(0);
           setPlaying(false);
@@ -124,12 +229,29 @@ export default function PlayerClient({ songId }: { songId: string }) {
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [playing]);
+    return () => {
+      cancelAnimationFrame(raf);
+      offSnap?.();
+    };
+  }, [playing, listening]);
 
   const togglePlay = useCallback(async () => {
     const e = engine.current;
     if (!e) return;
+    const ps = session.current;
+    if (listeningRef.current && ps) {
+      if (ps.running) {
+        ps.running = false;
+        setPlaying(false);
+      } else {
+        setSummary(null);
+        ps.rate = e.rate;
+        ps.start(ps.waitMode ? 0 : COUNT_IN_SEC);
+        setPlaying(true);
+      }
+      setTick((k) => k + 1);
+      return;
+    }
     if (e.playing) {
       e.pause();
       setPlaying(false);
@@ -146,8 +268,93 @@ export default function PlayerClient({ songId }: { songId: string }) {
 
   const seek = useCallback((t: number) => {
     engine.current?.seek(t);
+    session.current?.seek(t);
     setTime(t);
     setTick((k) => k + 1);
+  }, []);
+
+
+  const getTime = useCallback(() => (listeningRef.current && session.current ? session.current.time : engine.current?.getTime() ?? 0), []);
+
+  // ---- Listen toggle ----
+  const toggleListen = useCallback(async () => {
+    const e = engine.current;
+    if (!e) return;
+    if (listeningRef.current) {
+      listeningRef.current = false;
+      setListening(false);
+      setPlaying(false);
+      const t = session.current?.time ?? 0;
+      if (session.current) session.current.running = false;
+      mic.release();
+      e.seek(Math.min(t, e.song.duration));
+      setPview(null);
+      setTick((k) => k + 1);
+      return;
+    }
+    // the app must stay quiet while it listens: stop playback (and the video)
+    if (e.playing) e.pause();
+    try {
+      e.yt?.pauseVideo?.();
+    } catch {}
+    setPlaying(false);
+    setMicAsked(true);
+    const ps = new PracticeSession(e.song.notes, e.song.duration);
+    ps.waitMode = waitMode;
+    ps.level = level;
+    ps.rate = e.rate;
+    ps.loop = loopRef.current;
+    ps.reset(Math.min(e.getTime(), e.song.duration));
+    session.current = ps;
+    await mic.acquire();
+    if (mic.state !== "on") {
+      session.current = null;
+      return;
+    }
+    listeningRef.current = true;
+    setListening(true);
+    setTick((k) => k + 1);
+  }, [waitMode, level]);
+
+  // Release the mic if it is turned off/blocked elsewhere
+  useEffect(() => {
+    if (listeningRef.current && micState !== "on" && micState !== "asking") {
+      listeningRef.current = false;
+      setListening(false);
+      setPlaying(false);
+      setPview(null);
+    }
+  }, [micState]);
+
+  const cycleLoop = useCallback(() => {
+    const t = listeningRef.current && session.current ? session.current.time : engine.current?.getTime() ?? 0;
+    setLoop((l) => (l.a === null ? { a: t, b: null } : l.b === null ? (t > l.a + 0.2 ? { a: l.a, b: t } : { a: t, b: null }) : { a: null, b: null }));
+  }, []);
+
+  /** Play the next few notes as a reference, with the mic deaf meanwhile. */
+  const hearNext = useCallback(async () => {
+    const e = engine.current;
+    if (!e) return;
+    const ps = session.current;
+    const from = ps ? ps.focusIndex() : e.song.notes.findIndex((n) => n.time + n.duration > e.getTime());
+    const notes = e.song.notes.slice(Math.max(0, from), Math.max(0, from) + 4);
+    if (!notes.length) return;
+    if (ps) {
+      ps.running = false;
+      setPlaying(false);
+    }
+    const { Tone, sampler } = await getReferenceSampler();
+    const r = e.rate;
+    const t0 = notes[0].time;
+    const now = Tone.now() + 0.05;
+    let end = 0;
+    for (const n of notes) {
+      const st = (n.time - t0) / r;
+      const d = Math.max(0.12, n.duration / r);
+      sampler.triggerAttackRelease(midiToName(n.midi).replace("♯", "#"), d, now + st, 0.8);
+      end = Math.max(end, st + d);
+    }
+    mic.ignoreFor(end * 1000 + 700);
   }, []);
 
   useEffect(() => {
@@ -160,12 +367,12 @@ export default function PlayerClient({ songId }: { songId: string }) {
       }
       if (ev.code === "KeyF" && !ev.metaKey && !ev.ctrlKey && !ev.altKey) toggleStrip();
       if (ev.code === "KeyP" && !ev.metaKey && !ev.ctrlKey && !ev.altKey) toggleSide();
+      if (ev.code === "KeyL" && !ev.metaKey && !ev.ctrlKey && !ev.altKey) toggleListen();
+      if (ev.code === "KeyB" && !ev.metaKey && !ev.ctrlKey && !ev.altKey) cycleLoop();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [togglePlay, toggleStrip, toggleSide]);
-
-  const getTime = useCallback(() => engine.current?.getTime() ?? 0, []);
+  }, [togglePlay, toggleStrip, toggleSide, toggleListen, cycleLoop]);
 
   const onYtReady = useCallback(
     (p: YTPlayer) => {
@@ -217,7 +424,7 @@ export default function PlayerClient({ songId }: { songId: string }) {
             notes={song.notes}
             getTime={getTime}
             preset={preset}
-            playing={playing}
+            playing={playing || listening}
             tick={tick}
             dark={dark}
             onViolinGlb={setViolinGlb}
@@ -255,6 +462,7 @@ export default function PlayerClient({ songId }: { songId: string }) {
               engine.current.pause();
               setPlaying(false);
             }
+            if (listeningRef.current) toggleListen();
           }}
         />
         <button
@@ -269,7 +477,15 @@ export default function PlayerClient({ songId }: { songId: string }) {
         <ThemeToggle />
       </header>
 
-      {song && <HeadsUp song={song} time={time} rate={rate} />}
+      {song && (
+        <HeadsUp
+          song={song}
+          time={time}
+          rate={rate}
+          practice={listening ? pview : null}
+          micNote={!listening && micAsked && micState !== "idle" && micState !== "on" ? (micState === "error" && mic.error ? `${MIC_MESSAGES.error} ${mic.error}` : MIC_MESSAGES[micState]) : null}
+        />
+      )}
 
       {song && showSide && (
         <aside className="side">
@@ -345,20 +561,84 @@ export default function PlayerClient({ songId }: { songId: string }) {
           muted={muted}
           strip={showStrip}
           onStrip={toggleStrip}
+          loop={loop}
           onPlay={togglePlay}
           onRestart={() => seek(0)}
           onSeek={seek}
           onRate={(r) => {
             setRate(r);
             engine.current?.setRate(r);
+            if (session.current) session.current.rate = r;
           }}
           onMute={() => {
             setMuted(!muted);
             engine.current?.setMuted(!muted);
           }}
+        >
+          <div className="practice-ctl">
+            <button
+              className={`pill listen-pill ${listening ? "on live" : ""}`}
+              onClick={toggleListen}
+              aria-pressed={listening}
+              disabled={micState === "asking"}
+              title="Listen to my violin through the microphone (L)"
+            >
+              🎤<span className="lbl"> {micState === "asking" ? "Allow mic…" : listening ? "Listening" : "Listen"}</span>
+            </button>
+            {listening && (
+              <>
+                <button
+                  className={`pill ${waitMode ? "on" : ""}`}
+                  onClick={() => setWaitMode((w) => !w)}
+                  aria-pressed={waitMode}
+                  title={waitMode ? "Wait mode: the song waits for each right note. Click for Play-along (scored at tempo)." : "Play-along: the song keeps tempo and scores pitch + timing. Click for Wait mode."}
+                >
+                  {waitMode ? "⏸ Wait" : "▶ Along"}
+                </button>
+                <button
+                  className="pill"
+                  onClick={() => setLevel((l) => LEVEL_ORDER[(LEVEL_ORDER.indexOf(l) + 1) % 3])}
+                  title={`Pitch tolerance: ${LEVELS[level].label}. Click to change.`}
+                >
+                  {level === "easy" ? "±50¢" : level === "normal" ? "±30¢" : "±15¢"}
+                </button>
+                <button className="pill" onClick={hearNext} title="Hear the next notes first (the mic ignores them)">
+                  👂<span className="lbl"> Hear</span>
+                </button>
+              </>
+            )}
+            <button
+              className={`pill ${loop.a !== null ? "on" : ""}`}
+              onClick={cycleLoop}
+              title={loop.a === null ? "Loop: set A here (B)" : loop.b === null ? "Loop: set B here (B)" : "Clear the A-B loop (B)"}
+            >
+              🔁<span className="lbl"> {loop.a === null ? "A-B" : loop.b === null ? "set B" : "A-B ✕"}</span>
+            </button>
+          </div>
+        </TransportBar>
+      )}
+      {song && showStrip && <FingerboardStrip song={song} time={time} practice={listening ? pview : null} />}
+      {song && summary && (
+        <ResultsModal
+          song={song}
+          summary={summary.s}
+          best={summary.best}
+          isBest={summary.isBest}
+          onClose={() => setSummary(null)}
+          onRetry={() => {
+            setSummary(null);
+            togglePlay();
+          }}
+          onSlower={() => {
+            const r = Math.max(0.25, Math.round(summary.s.rate * 0.8 * 20) / 20);
+            setRate(r);
+            engine.current?.setRate(r);
+            if (session.current) session.current.rate = r;
+            setSummary(null);
+            togglePlay();
+          }}
         />
       )}
-      {song && showStrip && <FingerboardStrip song={song} time={time} />}
       <div className="credit">
         {violinGlb ? (
           <>
